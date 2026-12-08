@@ -33,7 +33,7 @@ def main() -> None:
         "feature_version": FEATURE_VERSION,
         "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "train_rows": df.label.value_counts().to_dict(),
-        "legit_source": df[df.label == 0].source.iloc[0],
+        "legit_sources": df[df.label == 0].source.value_counts().to_dict(),
     }
     config.MODELS.mkdir(exist_ok=True)
     joblib.dump({"model": model, **card}, MODEL_FILE, compress=3)

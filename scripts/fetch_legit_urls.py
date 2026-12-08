@@ -111,7 +111,7 @@ def sample(api: str, domain: str, n: int, source: str, rng: random.Random, pages
     recs: dict[str, str] = {}
     total = num_pages(api, domain) if pages > 1 else 1
     for page in rng.sample(range(total), k=min(pages, total)):
-        recs.update(parse(get_retry(query(api, domain, n * 10, page if total > 1 else None))))
+        recs.update(parse(get_retry(query(api, domain, min(n * 5, 1000), page if total > 1 else None))))
     items = sorted(recs.items())
     rng.shuffle(items)
     # one page per host keeps a single big site from filling a platform's quota
@@ -130,9 +130,9 @@ def sample(api: str, domain: str, n: int, source: str, rng: random.Random, pages
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--domains", type=int, default=3000, help="Tranco top-N domains")
+    ap.add_argument("--domains", type=int, default=800, help="Tranco top-N domains")
     ap.add_argument("--per-domain", type=int, default=20)
-    ap.add_argument("--per-platform", type=int, default=400)
+    ap.add_argument("--per-platform", type=int, default=300)
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--out", default="data/raw/legit_urls_cc.csv")
     args = ap.parse_args()

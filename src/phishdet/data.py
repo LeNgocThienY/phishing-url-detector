@@ -19,12 +19,14 @@ def load_raw() -> pd.DataFrame:
     phish = pd.read_csv(config.PHISH_FILE, usecols=["url", "submission_time"])
     phish["label"] = 1
     phish["source"] = "phishtank"
-    # prefer the fresh Tranco + Common Crawl list when it has been built
-    legit_file = config.LEGIT_CC_FILE if config.LEGIT_CC_FILE.exists() else config.LEGIT_FILE
-    legit = pd.read_csv(legit_file)
+    # original list + (when built) fresh Tranco / Common Crawl URLs, which add modern sites
+    # and hosting platforms that the original list lacks
+    old = pd.read_csv(config.LEGIT_FILE, usecols=["url"]).assign(source="legit_list")
+    parts = [old]
+    if config.LEGIT_CC_FILE.exists():
+        parts.append(pd.read_csv(config.LEGIT_CC_FILE, usecols=["source", "url"]))
+    legit = pd.concat(parts, ignore_index=True)
     legit["label"] = 0
-    legit["source"] = legit["source"] if "source" in legit else legit_file.stem
-    legit = legit[["url", "label", "source"]]
     legit["submission_time"] = pd.NA
     return pd.concat([phish, legit], ignore_index=True)
 
@@ -59,11 +61,11 @@ def clean(raw: pd.DataFrame, legit_sample: int = config.LEGIT_SAMPLE, seed: int 
 
     phish = df[df.label == 1]
     legit = df[df.label == 0]
-    # keep every hosting-platform page (the scarce, informative ones); sample the rest
-    platform = legit[legit.source == "platform"]
-    rest = legit[legit.source != "platform"]
-    rest = rest.sample(n=max(0, min(legit_sample - len(platform), len(rest))), random_state=seed)
-    legit = pd.concat([platform, rest])
+    # keep every fresh Common Crawl URL (scarce, modern); fill up with the original list
+    fresh = legit[legit.source != "legit_list"]
+    rest = legit[legit.source == "legit_list"]
+    rest = rest.sample(n=max(0, min(legit_sample - len(fresh), len(rest))), random_state=seed)
+    legit = pd.concat([fresh, rest])
     df = pd.concat([phish, legit], ignore_index=True)
 
     df["domain"] = df.url.map(registered_domain)
