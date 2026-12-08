@@ -8,7 +8,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FunctionTransformer, make_pipeline
 from sklearn.preprocessing import StandardScaler
-from xgboost import XGBClassifier
+from xgboost import Booster, XGBClassifier
 
 from .config import SEED
 from .features import FEATURE_COLUMNS, canonicalize, features_frame
@@ -36,8 +36,31 @@ def _feats_original(urls):
     return features_frame(urls)[ORIGINAL_12].to_numpy(dtype=float)
 
 
+class PortableXGBClassifier(XGBClassifier):
+    """XGBClassifier that pickles its booster as JSON.
+
+    The default pickle stores XGBoost's internal binary buffer, which can fail to load on another
+    platform or XGBoost build ("input stream corrupted"). JSON is the documented portable format.
+    """
+
+    def __getstate__(self):
+        state = self.__dict__.copy()
+        booster = state.pop("_Booster", None)
+        if booster is not None:
+            state["_booster_json"] = bytes(booster.save_raw("json"))
+        return state
+
+    def __setstate__(self, state):
+        raw = state.pop("_booster_json", None)
+        self.__dict__.update(state)
+        if raw is not None:
+            booster = Booster()
+            booster.load_model(bytearray(raw))
+            self._Booster = booster
+
+
 def _xgb():
-    return XGBClassifier(
+    return PortableXGBClassifier(
         n_estimators=400, max_depth=6, learning_rate=0.1, subsample=0.9,
         colsample_bytree=0.8, eval_metric="logloss", n_jobs=4, random_state=SEED,
     )
