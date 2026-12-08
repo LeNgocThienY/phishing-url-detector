@@ -125,7 +125,7 @@ To install the extension, open `chrome://extensions`, turn on **Developer mode**
 | 6. API in Docker | `make docker` · `docker run -p 8000:8000 phishing-url-detector` | Same API in a container |
 | 7. Chrome extension | **Load unpacked** → `extension/` | Warning page for phishing links |
 | 8. Web demo | `streamlit run demo/streamlit_app.py` | Live demo, locally |
-| 9. Tests and lint | `make test` · `make lint` | 25 tests, ruff |
+| 9. Tests and lint | `make test` · `make lint` | 26 tests, ruff |
 
 Steps 2 to 4 need the raw CSV files described in [`data/raw/README.md`](data/raw/README.md).
 
@@ -169,6 +169,7 @@ phishing-url-detector/
 
 - **Shared services:** the URL alone cannot tell a fake form from a real one on `docs.google.com`.
 - **Small hosting sample:** platforms with few safe examples, such as `github.io`, can be over-flagged.
+- **Login pages:** the safe data has few real login pages, so a login page on a site outside the allowlist can be flagged.
 - **Short links:** not expanded; the API returns `unknown`.
 - **Drift:** phishing changes fast, so the model needs regular retraining on new PhishTank data.
 - **Privacy:** the extension sends each visited URL to the API, so run the API locally or self-host it.

@@ -33,6 +33,11 @@ def test_allowlist_skips_model(client):
     assert body == body | {"label": "legitimate", "source": "allowlist", "probability": None}
 
 
+def test_login_page_of_allowlisted_site(client):
+    body = client.post("/predict", json={"url": "https://chatgpt.com/auth/login"}).json()
+    assert body["label"] == "legitimate"
+
+
 def test_shared_hosting_is_not_allowlisted(client):
     body = client.post("/predict", json={"url": "https://docs.google.com/forms/d/e/x/viewform"}).json()
     assert body["source"] == "model"
