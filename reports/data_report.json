@@ -1,6 +1,6 @@
 {
   "raw_rows": {
-    "0": 345741,
+    "0": 351071,
     "1": 49615
   },
   "shortener_urls_dropped": {
@@ -12,7 +12,181 @@
     "0": 60000,
     "1": 39603
   },
-  "shortcut_rule_accuracy_raw": 0.9851,
+  "shortcut_rule_accuracy_raw": 0.9338,
   "shortcut_rule_accuracy_canonical": 0.6024,
-  "unique_domains": 40385
+  "unique_domains": 42284,
+  "platform_rows": {
+    "1drv.ms": [
+      0,
+      4
+    ],
+    "appspot.com": [
+      37,
+      27
+    ],
+    "azurewebsites.net": [
+      34,
+      18
+    ],
+    "blogspot.com": [
+      1224,
+      366
+    ],
+    "carrd.co": [
+      300,
+      1
+    ],
+    "docs.google.com": [
+      0,
+      6144
+    ],
+    "drive.google.com": [
+      0,
+      10
+    ],
+    "dropbox.com": [
+      1,
+      587
+    ],
+    "express.adobe.com": [
+      0,
+      1071
+    ],
+    "firebaseapp.com": [
+      17,
+      2069
+    ],
+    "forms.gle": [
+      0,
+      42
+    ],
+    "framer.website": [
+      300,
+      11
+    ],
+    "gitbook.io": [
+      291,
+      80
+    ],
+    "github.io": [
+      8,
+      141
+    ],
+    "glide.page": [
+      0,
+      49
+    ],
+    "glitch.me": [
+      0,
+      4
+    ],
+    "godaddysites.com": [
+      300,
+      258
+    ],
+    "herokuapp.com": [
+      9,
+      1
+    ],
+    "ipfs.io": [
+      0,
+      149
+    ],
+    "jotform.com": [
+      0,
+      415
+    ],
+    "netlify.app": [
+      300,
+      98
+    ],
+    "notion.site": [
+      300,
+      5
+    ],
+    "onedrive.live.com": [
+      0,
+      3
+    ],
+    "onrender.com": [
+      100,
+      4
+    ],
+    "pages.dev": [
+      0,
+      829
+    ],
+    "r2.dev": [
+      0,
+      1954
+    ],
+    "readthedocs.io": [
+      147,
+      0
+    ],
+    "replit.app": [
+      300,
+      2
+    ],
+    "sharepoint.com": [
+      0,
+      24
+    ],
+    "sites.google.com": [
+      24,
+      1018
+    ],
+    "square.site": [
+      300,
+      188
+    ],
+    "storage.googleapis.com": [
+      0,
+      20
+    ],
+    "streamlit.app": [
+      4,
+      0
+    ],
+    "substack.com": [
+      300,
+      0
+    ],
+    "typeform.com": [
+      0,
+      15
+    ],
+    "vercel.app": [
+      278,
+      166
+    ],
+    "web.app": [
+      157,
+      2125
+    ],
+    "webflow.io": [
+      241,
+      122
+    ],
+    "weebly.com": [
+      323,
+      2996
+    ],
+    "wix.com": [
+      4,
+      3
+    ],
+    "wixsite.com": [
+      301,
+      624
+    ],
+    "wordpress.com": [
+      284,
+      2
+    ],
+    "workers.dev": [
+      20,
+      83
+    ]
+  }
 }

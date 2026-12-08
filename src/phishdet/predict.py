@@ -18,21 +18,22 @@ from .features import FEATURE_COLUMNS, FEATURE_VERSION, SHORTENERS, canonicalize
 
 REASON_TEXT = {
     "having_ip": "host is a raw IP address",
-    "tld_length": "unusual top-level domain length",
-    "digit_count": "many digits in the URL",
-    "dot_count": "many dots in the URL",
+    "is_shortener": "link shortener",
+    "tld_length": "top-level domain",
+    "digit_count": "digits in the URL",
+    "dot_count": "number of dots",
     "at_count": "contains '@'",
-    "hyphen_count": "many hyphens",
-    "percent_count": "many encoded characters",
-    "equal_count": "many query parameters",
+    "hyphen_count": "hyphens in the URL",
+    "percent_count": "encoded characters",
+    "equal_count": "query parameters",
     "redirection": "contains an embedded '//' redirect",
-    "path_depth": "deep path",
-    "first_dir_length": "long first path segment",
-    "url_length": "long URL",
-    "host_length": "long host name",
-    "path_length": "long path",
-    "query_length": "long query string",
-    "subdomain_count": "many subdomains",
+    "path_depth": "path depth",
+    "first_dir_length": "first path segment",
+    "url_length": "URL length",
+    "host_length": "host name length",
+    "path_length": "path length",
+    "query_length": "query string",
+    "subdomain_count": "number of subdomains",
     "host_digit_ratio": "digits in the host name",
     "host_entropy": "random-looking host name",
     "url_entropy": "random-looking URL",
@@ -43,6 +44,9 @@ REASON_TEXT = {
     "sensitive_word_count": "words like login / verify / account",
     "brand_mismatch": "brand name outside the registered domain",
 }
+# yes/no features: only worth mentioning when present
+BINARY = {"having_ip", "is_shortener", "at_count", "redirection", "has_port", "is_punycode",
+          "suspicious_tld", "shared_hosting", "sensitive_word_count", "brand_mismatch"}
 
 
 @dataclass
@@ -80,9 +84,10 @@ class Predictor:
             return [[] for _ in range(len(feats))]
         contrib = self._booster.predict(xgb.DMatrix(feats), pred_contribs=True)[:, :-1]
         out = []
-        for row in contrib:
-            top = [i for i in np.argsort(row)[::-1][:k] if row[i] > 0]
-            out.append([REASON_TEXT[FEATURE_COLUMNS[i]] for i in top])
+        for row, vals in zip(contrib, feats, strict=True):
+            order = [i for i in np.argsort(row)[::-1] if row[i] > 0
+                     and not (FEATURE_COLUMNS[i] in BINARY and vals[i] == 0)]
+            out.append([REASON_TEXT[FEATURE_COLUMNS[i]] for i in order[:k]])
         return out
 
     def predict(self, urls: list[str]) -> list[Prediction]:

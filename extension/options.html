@@ -1,11 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><title>Phishing URL Guard options</title>
-<style>body{font-family:system-ui,sans-serif;padding:24px}input{width:320px;padding:6px}</style></head>
+<style>
+  body { font-family: system-ui, sans-serif; padding: 24px; max-width: 560px; }
+  input { width: 320px; padding: 6px; }
+  li { margin: 6px 0; }
+  li button { margin-left: 8px; }
+</style></head>
 <body>
   <h2>Phishing URL Guard</h2>
   <label>API address <input id="api" type="url" placeholder="http://127.0.0.1:8000"></label>
   <button id="save">Save</button> <span id="status"></span>
+  <h3>Trusted sites</h3>
+  <p id="empty">No trusted sites yet. Use "Always trust this site" on the warning page.</p>
+  <ul id="trusted"></ul>
   <script src="options.js"></script>
 </body>
 </html>

@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 
 from tld import get_tld
 
-FEATURE_VERSION = "2"
+FEATURE_VERSION = "3"
 
 SHORTENERS = frozenset(
     """
@@ -36,6 +36,8 @@ SHARED_HOSTING = (
     "dropbox.com", "dropboxusercontent.com", "onedrive.live.com", "1drv.ms",
     "sharepoint.com", "express.adobe.com", "notion.site", "typeform.com",
     "jotform.com", "wordpress.com", "square.site", "ipfs.io", "r2.dev",
+    "streamlit.app", "onrender.com", "replit.app", "carrd.co", "framer.website",
+    "godaddysites.com", "azurewebsites.net", "readthedocs.io", "substack.com",
 )
 
 SUSPICIOUS_TLDS = frozenset(
@@ -124,6 +126,16 @@ def _is_ip(host: str) -> int:
 
 def host_matches(host: str, suffixes) -> int:
     return int(any(host == s or host.endswith("." + s) for s in suffixes))
+
+
+def hosting_platform(url: str) -> str | None:
+    """The shared-hosting platform a URL lives on (``web.app``, ``sites.google.com``...), if any."""
+    canon = canonicalize(url)
+    host = canon.split("/", 1)[0].split(":", 1)[0]
+    for p in SHARED_HOSTING:
+        if host == p or host.endswith("." + p):
+            return p
+    return None
 
 
 def extract_features(url: str) -> dict[str, float]:

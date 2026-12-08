@@ -15,7 +15,8 @@
     .actions { margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap; }
     button { font-size: 16px; font-weight: 600; padding: 12px 22px; border-radius: 8px; cursor: pointer; }
     #back { background: #fff; color: #b71c1c; border: 0; }
-    #proceed { background: transparent; color: #fff; border: 2px solid #fff; }
+    #proceed, #trust { background: transparent; color: #fff; border: 2px solid #fff; }
+    #trust { border-color: rgba(255,255,255,.5); font-weight: 400; }
   </style>
 </head>
 <body>
@@ -29,6 +30,7 @@
     <div class="actions">
       <button id="back">Go back to safety</button>
       <button id="proceed">Continue anyway</button>
+      <button id="trust">Always trust this site</button>
     </div>
   </div>
   <script src="warning.js"></script>

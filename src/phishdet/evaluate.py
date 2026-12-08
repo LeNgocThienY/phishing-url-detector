@@ -17,7 +17,7 @@ from sklearn.model_selection import GroupShuffleSplit
 
 from . import config
 from .metrics import summarize, threshold_at_fpr
-from .models import MODEL_NAMES, build
+from .models import MODEL_NAMES, build, fit_model
 
 SPLITS = ["random", "domain", "time"]
 
@@ -27,7 +27,9 @@ def fit_with_threshold(name: str, train: pd.DataFrame, seed: int = config.SEED):
     gss = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=seed)
     fit_idx, val_idx = next(gss.split(train, train.label, groups=train.domain))
     fit_df, val_df = train.iloc[fit_idx], train.iloc[val_idx]
-    model = build(name).fit(fit_df.url.tolist(), fit_df.label.to_numpy())
+    from .data import platform_weights
+
+    model = fit_model(build(name), fit_df.url.tolist(), fit_df.label.to_numpy(), platform_weights(fit_df))
     val_scores = model.predict_proba(val_df.url.tolist())[:, 1]
     thr = threshold_at_fpr(val_df.label, val_scores, config.TARGET_FPR)
     return model, thr

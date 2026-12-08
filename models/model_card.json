@@ -1,12 +1,16 @@
 {
   "model_name": "ensemble",
-  "threshold": 0.5035965137811205,
+  "threshold": 0.5328187891246535,
   "target_fpr": 0.01,
-  "feature_version": "2",
-  "trained_at": "2026-12-08T03:03:01+00:00",
+  "feature_version": "3",
+  "trained_at": "2026-12-08T12:25:42+00:00",
   "train_rows": {
     "0": 60000,
     "1": 39603
   },
-  "legit_source": "legit_urls"
+  "legit_sources": {
+    "legit_list": 54679,
+    "platform": 4397,
+    "tranco": 924
+  }
 }

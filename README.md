@@ -12,9 +12,10 @@ Detects phishing links from the URL alone, before the page loads. A model traine
 
 - **Data audit.** The first version scored 92.6% accuracy, but a one-line rule ("phishing unless the URL starts with `https://www.`") scored 98.5% on the same data: every legitimate URL had been rewritten with that prefix. Link shorteners also appeared only in the phishing list. Both artifacts are removed; see [`notebooks/01_data_audit.ipynb`](notebooks/01_data_audit.ipynb).
 - **Honest evaluation.** Three splits (random, by registered domain, by submission time) and recall at a fixed 1% false-positive rate, the operating point a browser warning needs.
+- **Hosting platforms.** Free hosting (`web.app`, `vercel.app`, `streamlit.app`, ...) appeared almost only in the phishing list, so any site on it was flagged. Legitimate pages from 28 platforms were collected from Common Crawl and weighted per platform during training.
 - **One feature module** (`src/phishdet/features.py`) shared by training and the API. The first version had two copies and a regex bug that made the shortener feature always 0 in production; a regression test now covers it.
 - **Explanations.** The API returns the top contributing features (XGBoost SHAP contributions) as plain-text reasons.
-- **Serving.** FastAPI + Docker, allowlist for popular domains, `unknown` verdict for shortened links, Manifest V3 extension with a per-host "continue anyway" stored in session storage.
+- **Serving.** FastAPI + Docker, allowlist for popular domains, `unknown` verdict for shortened links, Manifest V3 extension with "continue anyway" (this session) and "always trust this site" (saved, removable on the options page).
 
 ## Pipeline
 
@@ -32,17 +33,17 @@ Test set of the **time split** (train on older PhishTank submissions, test on th
 
 | Model | PR-AUC | Recall | FPR | Precision |
 | --- | ---: | ---: | ---: | ---: |
-| Logistic regression, 26 features | 0.879 | 0.331 | 1.3% | 0.951 |
-| XGBoost, original 12 features | 0.892 | 0.499 | 1.4% | 0.965 |
-| XGBoost, 26 features | 0.961 | 0.756 | 1.7% | 0.973 |
-| TF-IDF char 3–5-grams + logistic regression | 0.969 | 0.658 | 1.0% | 0.981 |
-| **Ensemble (mean of TF-IDF and XGBoost)** | **0.985** | **0.840** | 1.6% | 0.977 |
+| Logistic regression, 26 features | 0.764 | 0.273 | 1.7% | 0.922 |
+| XGBoost, original 12 features | 0.860 | 0.436 | 2.1% | 0.936 |
+| XGBoost, 26 features | 0.910 | 0.532 | 1.3% | 0.968 |
+| TF-IDF char 3–5-grams + logistic regression | 0.931 | 0.601 | 1.5% | 0.967 |
+| **Ensemble (mean of TF-IDF and XGBoost)** | **0.949** | **0.629** | 1.3% | 0.973 |
 
 ![Recall by split](docs/images/recall_by_split.png)
 
-TF-IDF is the best model when test URLs resemble training URLs, but loses a third of its recall on newer phishing. The ensemble is the most stable across splits and is the served model. All splits: [`reports/results.md`](reports/results.md).
+TF-IDF is the best model on the random split (recall 0.922) but drops to 0.601 on newer phishing from unseen domains. The ensemble is the most stable across splits and is the served model. All splits: [`reports/results.md`](reports/results.md).
 
-Dataset after cleaning: 39,603 phishing (PhishTank, 2025-10-14 snapshot) and 60,000 legitimate URLs, 40,385 registered domains.
+Dataset after cleaning: 39,603 phishing (PhishTank, 2025-10-14 snapshot) and 60,000 legitimate URLs (54,679 from an older list, 5,321 fresh from Common Crawl, including 4,397 pages on hosting platforms such as `github.io`, `vercel.app`, `streamlit.app`), 42,284 registered domains.
 
 ## Quick start
 
@@ -63,8 +64,8 @@ docker run -p 8000:8000 phishing-url-detector
 ```bash
 curl -X POST localhost:8000/predict -H "Content-Type: application/json" \
      -d '{"url": "https://appleid-unlock.web.app/signin"}'
-# {"label":"phishing","probability":0.9994,"reasons":["...","words like login / verify / account",
-#  "hosted on a free site builder or file-sharing service"],"source":"model", ...}
+# {"label":"phishing","probability":0.9697,"reasons":["words like login / verify / account",
+#  "brand name outside the registered domain","path length"],"source":"model", ...}
 ```
 
 **Extension:** open `chrome://extensions`, enable Developer mode, *Load unpacked* → `extension/`. The API address can be changed on the extension's options page.
@@ -82,7 +83,7 @@ tests/          features, data splits, API
 
 ## Limitations
 
-- The legitimate list is an older crawl: modern TLDs such as `.app` and `.dev` are rare in it, so the model may over-flag them and the numbers above are optimistic. `scripts/fetch_legit_urls.py` builds a fresh list from Tranco and Common Crawl; `make data` uses it automatically when present.
+- Most legitimate URLs still come from an older list, and the Common Crawl sample is small (about 5k URLs). Platforms with few legitimate samples, such as `github.io`, are still over-flagged; the extension's "Always trust this site" button covers personal sites.
 - The URL alone cannot separate a phishing form from a real one on shared platforms (`docs.google.com`, `sites.google.com`, `web.app`). Page content or reputation data would be needed.
 - Shortened links are not resolved; the API returns `unknown`.
 

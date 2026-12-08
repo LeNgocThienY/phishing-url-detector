@@ -10,7 +10,8 @@ async function apiBase() {
 
 async function bypassed(host) {
   const { bypass = [] } = await chrome.storage.session.get("bypass");
-  return bypass.includes(host);
+  const { trusted = [] } = await chrome.storage.sync.get("trusted");
+  return bypass.includes(host) || trusted.includes(host);
 }
 
 async function classify(url) {
@@ -59,12 +60,16 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
   }
 });
 
-// The warning page asks to let a host through for the rest of the browser session.
+// The warning page asks to let a host through: for this browser session (ALLOW_HOST)
+// or permanently (TRUST_HOST, listed and removable on the options page).
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg?.type !== "ALLOW_HOST" || !sender.url?.startsWith(chrome.runtime.getURL(""))) return;
-  chrome.storage.session.get("bypass").then(({ bypass = [] }) => {
-    if (!bypass.includes(msg.host)) bypass.push(msg.host);
-    chrome.storage.session.set({ bypass }).then(() => sendResponse({ ok: true }));
+  if (!sender.url?.startsWith(chrome.runtime.getURL(""))) return;
+  const [area, key] = { ALLOW_HOST: ["session", "bypass"], TRUST_HOST: ["sync", "trusted"] }[msg?.type] || [];
+  if (!area) return;
+  chrome.storage[area].get(key).then((stored) => {
+    const list = stored[key] || [];
+    if (!list.includes(msg.host)) list.push(msg.host);
+    chrome.storage[area].set({ [key]: list }).then(() => sendResponse({ ok: true }));
   });
   return true;
 });
