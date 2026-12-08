@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from phishdet.data import clean, shortcut_accuracy, split
+from phishdet.data import clean, prefix_rule_accuracy, split
 
 
 def _raw():
@@ -22,10 +22,10 @@ def test_clean_drops_shorteners_and_conflicts():
     assert not df.canon.duplicated().any()
 
 
-def test_shortcut_rule_is_neutralised_by_canonical_form():
+def test_prefix_rule_is_neutral_on_canonical_urls():
     df, report = clean(_raw(), legit_sample=1000)
-    assert report["shortcut_rule_accuracy_raw"] > 0.95
-    assert report["shortcut_rule_accuracy_canonical"] < 0.7
+    assert report["prefix_rule_accuracy_raw"] > 0.95
+    assert report["prefix_rule_accuracy_canonical"] < 0.7
 
 
 def test_domain_split_has_no_overlap():
@@ -43,6 +43,6 @@ def test_time_split_puts_newest_phishing_in_test():
     assert not set(df.domain.iloc[tr]) & set(df.domain.iloc[te])
 
 
-def test_shortcut_accuracy():
+def test_prefix_rule_accuracy():
     s = pd.Series(["https://www.a.com", "http://b.com"])
-    assert shortcut_accuracy(s, pd.Series([0, 1])) == 1.0
+    assert prefix_rule_accuracy(s, pd.Series([0, 1])) == 1.0

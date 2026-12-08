@@ -12,8 +12,8 @@
     "0": 60000,
     "1": 39603
   },
-  "shortcut_rule_accuracy_raw": 0.9338,
-  "shortcut_rule_accuracy_canonical": 0.6024,
+  "prefix_rule_accuracy_raw": 0.9338,
+  "prefix_rule_accuracy_canonical": 0.6024,
   "unique_domains": 42284,
   "platform_rows": {
     "1drv.ms": [

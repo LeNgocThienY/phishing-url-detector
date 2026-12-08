@@ -60,7 +60,7 @@ BRANDS = (
 )
 
 FEATURE_COLUMNS = [
-    # kept from the original project
+    # basic URL statistics
     "having_ip", "is_shortener", "tld_length", "digit_count", "dot_count",
     "at_count", "hyphen_count", "percent_count", "equal_count", "redirection",
     "path_depth", "first_dir_length",

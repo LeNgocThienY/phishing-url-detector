@@ -7,7 +7,7 @@ MODELS = ROOT / "models"
 REPORTS = ROOT / "reports"
 
 PHISH_FILE = DATA_RAW / "phishtank_verified_online.csv"
-LEGIT_FILE = DATA_RAW / "legit_urls.csv"  # original list
+LEGIT_FILE = DATA_RAW / "legit_urls.csv"  # public benign URL list
 LEGIT_CC_FILE = DATA_RAW / "legit_urls_cc.csv"  # scripts/fetch_legit_urls.py
 DATASET_FILE = DATA_PROCESSED / "urls.parquet"
 

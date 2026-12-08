@@ -13,27 +13,15 @@ from xgboost import Booster, XGBClassifier
 from .config import SEED
 from .features import FEATURE_COLUMNS, canonicalize, features_matrix
 
-ORIGINAL_12 = FEATURE_COLUMNS[:12]  # the feature set of the first version of the project
-
-
-class ShortcutRule(BaseEstimator, ClassifierMixin):
-    """'Phishing unless the raw URL starts with https://www.' -- a leakage probe, not a model."""
-
-    def fit(self, urls, y, sample_weight=None):
-        self.classes_ = np.array([0, 1])
-        return self
-
-    def predict_proba(self, urls):
-        p = np.array([0.0 if u.lower().startswith("https://www.") else 1.0 for u in urls])
-        return np.column_stack([1 - p, p])
+BASIC_12 = FEATURE_COLUMNS[:12]  # smaller baseline feature set
 
 
 def _feats(urls):
     return features_matrix(urls)
 
 
-def _feats_original(urls):
-    return features_matrix(urls, ORIGINAL_12)
+def _feats_basic(urls):
+    return features_matrix(urls, BASIC_12)
 
 
 class PortableXGBClassifier(XGBClassifier):
@@ -85,8 +73,6 @@ def _canon(urls):
 
 
 def build(name: str):
-    if name == "shortcut_rule":
-        return ShortcutRule()
     if name == "logreg_features":
         return make_pipeline(
             FunctionTransformer(_feats),
@@ -100,8 +86,8 @@ def build(name: str):
                             max_features=300_000, sublinear_tf=True),
             LogisticRegression(max_iter=2000, C=4.0, solver="liblinear"),
         )
-    if name == "xgb_original12":
-        return make_pipeline(FunctionTransformer(_feats_original), _xgb())
+    if name == "xgb_basic12":
+        return make_pipeline(FunctionTransformer(_feats_basic), _xgb())
     if name == "xgb_features":
         return make_pipeline(FunctionTransformer(_feats), _xgb())
     if name == "ensemble":
@@ -119,6 +105,6 @@ def fit_model(model, urls, y, sample_weight=None):
 
 
 MODEL_NAMES = [
-    "shortcut_rule", "logreg_features", "xgb_original12", "xgb_features",
+    "logreg_features", "xgb_basic12", "xgb_features",
     "tfidf_char_logreg", "ensemble",
 ]

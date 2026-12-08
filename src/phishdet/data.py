@@ -19,8 +19,8 @@ def load_raw() -> pd.DataFrame:
     phish = pd.read_csv(config.PHISH_FILE, usecols=["url", "submission_time"])
     phish["label"] = 1
     phish["source"] = "phishtank"
-    # original list + (when built) fresh Tranco / Common Crawl URLs, which add modern sites
-    # and hosting platforms that the original list lacks
+    # public benign URL list + (when built) Tranco / Common Crawl URLs, which add current sites
+    # and pages on hosting platforms
     old = pd.read_csv(config.LEGIT_FILE, usecols=["url"]).assign(source="legit_list")
     parts = [old]
     if config.LEGIT_CC_FILE.exists():
@@ -31,8 +31,12 @@ def load_raw() -> pd.DataFrame:
     return pd.concat([phish, legit], ignore_index=True)
 
 
-def shortcut_accuracy(urls: pd.Series, labels: pd.Series) -> float:
-    """Accuracy of the rule 'phishing unless the URL starts with https://www.'."""
+def prefix_rule_accuracy(urls: pd.Series, labels: pd.Series) -> float:
+    """Format check: accuracy of 'phishing unless the URL starts with https://www.'.
+
+    URL lists from different sources are formatted differently; on canonical URLs this rule
+    should do no better than always answering the majority class.
+    """
     pred = (~urls.str.lower().str.startswith("https://www.")).astype(int)
     return float((pred == labels).mean())
 
@@ -61,7 +65,7 @@ def clean(raw: pd.DataFrame, legit_sample: int = config.LEGIT_SAMPLE, seed: int 
 
     phish = df[df.label == 1]
     legit = df[df.label == 0]
-    # keep every fresh Common Crawl URL (scarce, modern); fill up with the original list
+    # keep every Common Crawl URL (scarce, current); fill up with the public list
     fresh = legit[legit.source != "legit_list"]
     rest = legit[legit.source == "legit_list"]
     rest = rest.sample(n=max(0, min(legit_sample - len(fresh), len(rest))), random_state=seed)
@@ -72,9 +76,9 @@ def clean(raw: pd.DataFrame, legit_sample: int = config.LEGIT_SAMPLE, seed: int 
     df["platform"] = df.url.map(hosting_platform)
     df["submission_time"] = pd.to_datetime(df.submission_time, utc=True, errors="coerce")
     report["clean_rows"] = df.label.value_counts().to_dict()
-    report["shortcut_rule_accuracy_raw"] = round(shortcut_accuracy(df.url, df.label), 4)
-    report["shortcut_rule_accuracy_canonical"] = round(
-        shortcut_accuracy("https://www." + df.canon, df.label), 4
+    report["prefix_rule_accuracy_raw"] = round(prefix_rule_accuracy(df.url, df.label), 4)
+    report["prefix_rule_accuracy_canonical"] = round(
+        prefix_rule_accuracy("https://www." + df.canon, df.label), 4
     )
     report["unique_domains"] = int(df.domain.nunique())
     plat = df[df.platform.notna()].groupby(["platform", "label"]).size().unstack(fill_value=0)
@@ -108,7 +112,7 @@ def platform_weights(df: pd.DataFrame) -> np.ndarray:
 def split(df: pd.DataFrame, how: str, seed: int = config.SEED, test_size: float = config.TEST_SIZE):
     """Return (train_idx, test_idx) as numpy arrays of positional indices.
 
-    random  -- rows shuffled; the same domain can sit on both sides (original setup)
+    random  -- rows shuffled; the same domain can sit on both sides
     domain  -- no registered domain appears in both train and test
     time    -- phishing split by submission time (newest 30% in test); legit by domain
     """
