@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/LeNgocThienY/phishing-url-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/LeNgocThienY/phishing-url-detector/actions/workflows/ci.yml)
 
-[Tiếng Việt](README.vi.md)
+[Live demo](https://lyntxxx-phishing-url-detector.hf.space) · [Tiếng Việt](README.vi.md)
 
 Detects phishing links from the URL alone, before the page loads. A model trained on PhishTank data is served by a FastAPI service; a Chrome extension checks every navigation and shows a warning page with the reasons.
 
@@ -68,13 +68,13 @@ curl -X POST localhost:8000/predict -H "Content-Type: application/json" \
 #  "brand name outside the registered domain","path length"],"source":"model", ...}
 ```
 
-**Extension:** open `chrome://extensions`, enable Developer mode, *Load unpacked* → `extension/`. The API address can be changed on the extension's options page.
+**Extension:** open `chrome://extensions`, enable Developer mode, *Load unpacked* → `extension/`. The API address can be changed on the extension's options page, for example to the hosted demo `https://lyntxxx-phishing-url-detector.hf.space`.
 
 ## Project structure
 
 ```
 src/phishdet/   data.py (cleaning, splits) · features.py · models.py · evaluate.py · train.py · predict.py
-api/            FastAPI app, allowlist
+api/            FastAPI app, allowlist, demo page (static/index.html)
 extension/      Chrome extension (Manifest V3)
 scripts/        fetch_legit_urls.py (Tranco + Common Crawl)
 notebooks/      01_data_audit.ipynb

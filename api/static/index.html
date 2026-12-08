@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phishing URL Detector</title>
+  <style>
+    :root { --blue: #1d4ed8; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
+            --red: #b91c1c; --red-bg: #fef2f2; --green: #15803d; --green-bg: #f0fdf4;
+            --amber: #b45309; --amber-bg: #fffbeb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f8fafc; color: var(--ink);
+           font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; }
+    main { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
+    h1 { font-size: 30px; margin: 0 0 6px; }
+    .lead { color: var(--muted); margin: 0 0 28px; }
+    form { display: flex; gap: 10px; }
+    input { flex: 1; min-width: 0; font-size: 16px; padding: 12px 14px; border: 1px solid #cbd5e1;
+            border-radius: 8px; background: #fff; }
+    input:focus { outline: 2px solid var(--blue); outline-offset: -1px; border-color: transparent; }
+    button { font-size: 16px; font-weight: 600; padding: 12px 22px; border: 0; border-radius: 8px;
+             background: var(--blue); color: #fff; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .examples { margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+                font-size: 14px; color: var(--muted); }
+    .examples a { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff;
+                  color: var(--ink); text-decoration: none; cursor: pointer; }
+    .examples a:hover { border-color: var(--blue); color: var(--blue); }
+    .result { margin-top: 28px; padding: 22px 24px; border-radius: 10px; border: 1px solid var(--line);
+              background: #fff; display: none; }
+    .result.phishing { border-color: #fecaca; background: var(--red-bg); }
+    .result.legitimate { border-color: #bbf7d0; background: var(--green-bg); }
+    .result.unknown { border-color: #fde68a; background: var(--amber-bg); }
+    .label { font-size: 22px; font-weight: 700; margin: 0 0 4px; }
+    .phishing .label { color: var(--red); } .legitimate .label { color: var(--green); }
+    .unknown .label { color: var(--amber); }
+    .url { font-family: ui-monospace, Consolas, monospace; font-size: 14px; word-break: break-all;
+           color: var(--muted); margin: 0 0 16px; }
+    .bar { position: relative; height: 10px; border-radius: 5px; background: #e2e8f0; margin: 8px 0 4px; }
+    .fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; }
+    .phishing .fill { background: var(--red); } .legitimate .fill { background: var(--green); }
+    .tick { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+    .scale { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+    .result h3 { font-size: 15px; margin: 18px 0 6px; }
+    .result ul { margin: 0; padding-left: 20px; }
+    .note { font-size: 14px; color: var(--muted); margin: 14px 0 0; }
+    .error { color: var(--red); margin-top: 16px; }
+    footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px;
+             color: var(--muted); }
+    footer a { color: var(--blue); }
+    @media (max-width: 560px) { form { flex-direction: column; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Phishing URL Detector</h1>
+  <p class="lead">Checks whether a link looks like phishing from the URL alone, without opening the page.
+    Model: TF-IDF character n-grams + XGBoost ensemble trained on PhishTank and Common Crawl URLs.</p>
+
+  <form id="form">
+    <input id="url" type="text" placeholder="Paste a URL, e.g. https://example.com/login" autocomplete="off" required>
+    <button id="go" type="submit">Check</button>
+  </form>
+  <div class="examples">Try:
+    <a data-url="http://paypal-login.secure-verify.top/account/update">paypal-login.secure-verify.top</a>
+    <a data-url="https://metamask-wallet-restore.pages.dev/">metamask-wallet-restore.pages.dev</a>
+    <a data-url="https://olist-lakehouse-demo.streamlit.app/">olist-lakehouse-demo.streamlit.app</a>
+    <a data-url="https://docs.python.org/3/library/urllib.parse.html">docs.python.org</a>
+    <a data-url="https://bit.ly/3xYz12">bit.ly link</a>
+  </div>
+
+  <section id="result" class="result" aria-live="polite">
+    <p class="label" id="label"></p>
+    <p class="url" id="shown-url"></p>
+    <div id="score"></div>
+    <div id="reasons"></div>
+    <p class="note" id="note"></p>
+  </section>
+  <p class="error" id="error"></p>
+
+  <footer>
+    Fake example URLs are safe to check: nothing is opened, only the text of the URL is scored.
+    The URL alone cannot catch every attack (for example a phishing form hosted on docs.google.com).<br>
+    <a href="https://github.com/LeNgocThienY/phishing-url-detector">Source code on GitHub</a> ·
+    <a href="docs">API documentation</a>
+  </footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const TEXT = { phishing: "Looks like phishing", legitimate: "Looks legitimate", unknown: "Cannot tell" };
+
+function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+function render(r) {
+  const box = $("result");
+  box.className = "result " + r.label;
+  box.style.display = "block";
+  $("label").textContent = TEXT[r.label] || r.label;
+  $("shown-url").textContent = r.url;
+  if (r.probability === null) {
+    $("score").innerHTML = "";
+  } else {
+    const p = Math.min(Math.round(r.probability * 1000) / 10, 99.9), t = Math.round(r.threshold * 1000) / 10;
+    $("score").innerHTML =
+      `<div class="scale"><span>Phishing score ${p}%</span><span>warning threshold ${t}%</span></div>` +
+      `<div class="bar"><div class="fill" style="width:${p}%"></div><div class="tick" style="left:${t}%"></div></div>`;
+  }
+  $("reasons").innerHTML = r.reasons.length
+    ? `<h3>${r.label === "phishing" ? "Main signals" : "Signals considered"}</h3><ul>` +
+      r.reasons.map((x) => `<li>${esc(x)}</li>`).join("") + "</ul>"
+    : "";
+  $("note").textContent =
+    r.source === "allowlist" ? "Domain is on the allowlist of popular sites, so the model was skipped." :
+    r.label === "unknown" ? "Shortened links hide the real address and are not expanded, so no verdict is given." : "";
+}
+
+let seq = 0;
+async function check(url) {
+  const mine = ++seq;
+  $("error").textContent = "";
+  $("go").disabled = true; $("go").textContent = "Checking...";
+  try {
+    const res = await fetch("predict", { method: "POST", headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ url }) });
+    if (!res.ok) throw new Error(res.status === 422 ? "That does not look like a URL." : `Server error ${res.status}`);
+    const body = await res.json();
+    if (mine === seq) render(body);
+  } catch (e) {
+    if (mine !== seq) return;
+    $("result").style.display = "none";
+    $("error").textContent = e.message;
+  } finally {
+    $("go").disabled = false; $("go").textContent = "Check";
+  }
+}
+
+$("form").addEventListener("submit", (e) => { e.preventDefault(); check($("url").value.trim()); });
+document.querySelectorAll(".examples a").forEach((a) => a.addEventListener("click", () => {
+  $("url").value = a.dataset.url; check(a.dataset.url);
+}));
+</script>
+</body>
+</html>

@@ -47,3 +47,9 @@ def test_shortener_is_unknown(client):
 def test_rejects_bad_input(client):
     assert client.post("/predict", json={"url": "abc"}).status_code == 422
     assert client.post("/predict", json={}).status_code == 422
+
+
+def test_demo_page(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "Phishing URL Detector" in r.text
