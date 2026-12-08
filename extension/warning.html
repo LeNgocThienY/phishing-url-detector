@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Warning: possible phishing</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+           background: #b71c1c; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .card { max-width: 640px; padding: 40px; }
+    h1 { font-size: 40px; margin: 0 0 16px; }
+    code { display: block; padding: 12px; margin: 16px 0; background: rgba(0,0,0,.25); border-radius: 6px;
+           word-break: break-all; }
+    ul { padding-left: 20px; }
+    .actions { margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap; }
+    button { font-size: 16px; font-weight: 600; padding: 12px 22px; border-radius: 8px; cursor: pointer; }
+    #back { background: #fff; color: #b71c1c; border: 0; }
+    #proceed { background: transparent; color: #fff; border: 2px solid #fff; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>This page may be phishing</h1>
+    <p>The address looks like pages built to steal passwords or payment details.
+       Do not enter personal information on it.</p>
+    <code id="url"></code>
+    <p id="score"></p>
+    <ul id="reasons"></ul>
+    <div class="actions">
+      <button id="back">Go back to safety</button>
+      <button id="proceed">Continue anyway</button>
+    </div>
+  </div>
+  <script src="warning.js"></script>
+</body>
+</html>

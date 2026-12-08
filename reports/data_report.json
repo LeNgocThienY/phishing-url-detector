@@ -1,0 +1,18 @@
+{
+  "raw_rows": {
+    "0": 345741,
+    "1": 49615
+  },
+  "shortener_urls_dropped": {
+    "1": 9691,
+    "0": 16
+  },
+  "conflicting_urls_dropped": 0,
+  "clean_rows": {
+    "0": 60000,
+    "1": 39603
+  },
+  "shortcut_rule_accuracy_raw": 0.9851,
+  "shortcut_rule_accuracy_canonical": 0.6024,
+  "unique_domains": 40385
+}

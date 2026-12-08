@@ -1,0 +1,43 @@
+# Registered domains that are never sent to the model. Hosts on shared-hosting
+# platforms (docs.google.com, sites.google.com, ...) are still scored even when
+# their registered domain is listed here.
+google.com
+google.com.vn
+youtube.com
+facebook.com
+instagram.com
+whatsapp.com
+messenger.com
+twitter.com
+x.com
+linkedin.com
+wikipedia.org
+github.com
+stackoverflow.com
+reddit.com
+amazon.com
+apple.com
+microsoft.com
+live.com
+office.com
+bing.com
+yahoo.com
+netflix.com
+openai.com
+anthropic.com
+claude.ai
+kaggle.com
+pypi.org
+python.org
+zalo.me
+vnexpress.net
+tuoitre.vn
+thanhnien.vn
+dantri.com.vn
+shopee.vn
+lazada.vn
+tiki.vn
+vietcombank.com.vn
+techcombank.com.vn
+mbbank.com.vn
+momo.vn

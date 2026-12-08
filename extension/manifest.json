@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Phishing URL Guard",
+  "version": "2.0",
+  "description": "Warns before a page whose URL looks like phishing finishes loading.",
+  "icons": { "128": "icon.png" },
+  "permissions": ["tabs", "storage"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "background": { "service_worker": "background.js" },
+  "options_page": "options.html",
+  "action": { "default_title": "Phishing URL Guard" }
+}
