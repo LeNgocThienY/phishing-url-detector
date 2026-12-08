@@ -1,0 +1,7 @@
+# Streamlit Community Cloud demo (main file: demo/streamlit_app.py)
+streamlit>=1.40
+numpy>=1.26
+scikit-learn==1.9.1  # same version the released model was trained with
+xgboost-cpu>=3.0
+tld>=0.13
+joblib>=1.3
