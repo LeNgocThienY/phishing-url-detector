@@ -12,7 +12,7 @@ Phát hiện đường link lừa đảo (phishing) chỉ từ URL, trước khi
 - **Đánh giá trung thực.** Ba cách chia (ngẫu nhiên, theo tên miền, theo thời gian) và recall tại tỉ lệ báo nhầm cố định 1%, đúng mức mà một cảnh báo trên trình duyệt cần.
 - **Một module đặc trưng** (`src/phishdet/features.py`) dùng chung cho huấn luyện và API. Bản đầu có hai bản sao và lỗi regex khiến đặc trưng link rút gọn luôn bằng 0 khi chạy thật; nay có test hồi quy.
 - **Giải thích.** API trả về các đặc trưng đóng góp nhiều nhất (SHAP của XGBoost) dưới dạng lý do dễ đọc.
-- **Triển khai.** FastAPI + Docker, allowlist cho tên miền phổ biến, nhãn `unknown` cho link rút gọn, extension Manifest V3 với lựa chọn "vẫn truy cập" lưu theo host trong phiên.
+- **Triển khai.** FastAPI + Docker, allowlist cho tên miền phổ biến, nhãn `unknown` cho link rút gọn, extension Manifest V3 với "Continue anyway" (trong phiên) và "Always trust this site" (lưu lại, gỡ được ở trang Options).
 
 ## Kết quả
 

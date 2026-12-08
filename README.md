@@ -14,7 +14,7 @@ Detects phishing links from the URL alone, before the page loads. A model traine
 - **Honest evaluation.** Three splits (random, by registered domain, by submission time) and recall at a fixed 1% false-positive rate, the operating point a browser warning needs.
 - **One feature module** (`src/phishdet/features.py`) shared by training and the API. The first version had two copies and a regex bug that made the shortener feature always 0 in production; a regression test now covers it.
 - **Explanations.** The API returns the top contributing features (XGBoost SHAP contributions) as plain-text reasons.
-- **Serving.** FastAPI + Docker, allowlist for popular domains, `unknown` verdict for shortened links, Manifest V3 extension with a per-host "continue anyway" stored in session storage.
+- **Serving.** FastAPI + Docker, allowlist for popular domains, `unknown` verdict for shortened links, Manifest V3 extension with "continue anyway" (this session) and "always trust this site" (saved, removable on the options page).
 
 ## Pipeline
 

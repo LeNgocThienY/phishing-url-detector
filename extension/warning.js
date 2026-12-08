@@ -19,10 +19,13 @@ document.getElementById("back").addEventListener("click", () => {
   if (history.length > 2) history.go(-2); else window.close();
 });
 
-document.getElementById("proceed").addEventListener("click", async () => {
+async function letThrough(type) {
   let parsed;
   try { parsed = new URL(target); } catch (_) { return; }
   if (!/^https?:$/.test(parsed.protocol)) return;
-  await chrome.runtime.sendMessage({ type: "ALLOW_HOST", host: parsed.hostname });
+  await chrome.runtime.sendMessage({ type, host: parsed.hostname });
   location.replace(parsed.href);
-});
+}
+
+document.getElementById("proceed").addEventListener("click", () => letThrough("ALLOW_HOST"));
+document.getElementById("trust").addEventListener("click", () => letThrough("TRUST_HOST"));
