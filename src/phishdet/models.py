@@ -11,7 +11,7 @@ from sklearn.preprocessing import StandardScaler
 from xgboost import Booster, XGBClassifier
 
 from .config import SEED
-from .features import FEATURE_COLUMNS, canonicalize, features_frame
+from .features import FEATURE_COLUMNS, canonicalize, features_matrix
 
 ORIGINAL_12 = FEATURE_COLUMNS[:12]  # the feature set of the first version of the project
 
@@ -29,11 +29,11 @@ class ShortcutRule(BaseEstimator, ClassifierMixin):
 
 
 def _feats(urls):
-    return features_frame(urls).to_numpy(dtype=float)
+    return features_matrix(urls)
 
 
 def _feats_original(urls):
-    return features_frame(urls)[ORIGINAL_12].to_numpy(dtype=float)
+    return features_matrix(urls, ORIGINAL_12)
 
 
 class PortableXGBClassifier(XGBClassifier):

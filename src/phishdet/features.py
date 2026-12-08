@@ -14,6 +14,7 @@ from collections import Counter
 from functools import lru_cache
 from urllib.parse import urlsplit
 
+import numpy as np
 from tld import get_tld
 
 FEATURE_VERSION = "3"
@@ -176,6 +177,12 @@ def extract_features(url: str) -> dict[str, float]:
         # a brand name appears in the URL but the registered domain is not that brand
         "brand_mismatch": int(any(b != sld for b in brand_hits)),
     }
+
+
+def features_matrix(urls, columns=FEATURE_COLUMNS) -> np.ndarray:
+    """Feature matrix as a float array (no pandas, keeps the API process small)."""
+    rows = [extract_features(u) for u in urls]
+    return np.array([[r[c] for c in columns] for r in rows], dtype=float).reshape(len(rows), len(columns))
 
 
 def features_frame(urls):
