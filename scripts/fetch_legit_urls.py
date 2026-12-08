@@ -27,12 +27,12 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 TRANCO = "https://tranco-list.eu/top-1m.csv.zip"
 COLLINFO = "https://index.commoncrawl.org/collinfo.json"
-UA = {"User-Agent": "phishing-url-detector-dataset-builder/1.1"}
+UA = {"User-Agent": "phishing-url-detector-dataset-builder/1.2"}
 
 PLATFORMS = [
     "web.app", "firebaseapp.com", "github.io", "streamlit.app", "vercel.app", "netlify.app",
@@ -43,22 +43,25 @@ PLATFORMS = [
 ]
 
 
-def get(url: str, timeout: int = 90) -> bytes:
+def get(url: str, timeout: int = 60) -> bytes:
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
 
 
-def get_retry(url: str, tries: int = 5) -> bytes | None:
+def get_retry(url: str, tries: int = 3) -> bytes | None:
     for attempt in range(tries):
         try:
             return get(url)
         except urllib.error.HTTPError as e:
-            if e.code == 404:  # Common Crawl answers 404 when nothing matches
+            if e.code in (400, 404):  # no match / page out of range
                 return None
-            time.sleep(5 * 2**attempt)
-        except Exception:
-            time.sleep(5 * 2**attempt)
+            err = f"HTTP {e.code}"
+        except Exception as e:  # timeouts, resets
+            err = type(e).__name__
+        wait = (5, 15, 30)[min(attempt, 2)]
+        print(f"  retry in {wait}s ({err}): {url[:110]}", flush=True)
+        time.sleep(wait)
     return None
 
 
@@ -144,26 +147,32 @@ def main() -> None:
     api = latest_index()
     print(f"Common Crawl index: {api}", flush=True)
     platform_set = set(PLATFORMS)
-    jobs = [("platform", d, args.per_platform, 5) for d in PLATFORMS if d not in done]
+    jobs = [("platform", d, args.per_platform, 2) for d in PLATFORMS if d not in done]
     jobs += [("tranco", d, args.per_domain, 1) for d in tranco_domains(args.domains)
              if d not in done and d not in platform_set]
     print(f"{len(jobs)} domains to fetch ({len(done)} already done)", flush=True)
 
+    def run(job):
+        t0 = time.time()
+        rows = sample(api, job[1], job[2], job[0], random.Random(f"42-{job[1]}"), job[3])
+        return job, rows, time.time() - t0
+
     new_file = not out.exists()
+    rows_written = 0
+    t_start = time.time()
     with out.open("a", newline="") as f, ThreadPoolExecutor(args.workers) as pool:
         w = csv.writer(f)
         if new_file:
             w.writerow(["source", "domain", "url", "timestamp"])
-        results = pool.map(
-            lambda j: sample(api, j[1], j[2], j[0], random.Random(f"42-{j[1]}"), j[3]), jobs
-        )
-        rows_written = 0
-        for i, rows in enumerate(results, 1):
+        futures = [pool.submit(run, j) for j in jobs]
+        for i, fut in enumerate(as_completed(futures), 1):
+            job, rows, secs = fut.result()
             w.writerows(rows)
+            f.flush()
             rows_written += len(rows)
-            if i % 25 == 0 or i == len(jobs):
-                f.flush()
-                print(f"{i}/{len(jobs)} domains, {rows_written} URLs", flush=True)
+            mins = (time.time() - t_start) / 60
+            print(f"[{i}/{len(jobs)}] {job[1]}: {len(rows)} URLs in {secs:.0f}s "
+                  f"(total {rows_written} URLs, {mins:.1f} min)", flush=True)
     if rows_written == 0 and not done:
         sys.exit("No URLs fetched: check internet access to index.commoncrawl.org")
 
