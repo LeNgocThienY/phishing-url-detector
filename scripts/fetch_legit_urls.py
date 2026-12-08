@@ -66,13 +66,19 @@ def get_retry(url: str, tries: int = 3) -> bytes | None:
 
 
 def tranco_domains(n: int) -> list[str]:
-    z = zipfile.ZipFile(io.BytesIO(get(TRANCO)))
+    body = get_retry(TRANCO, tries=5)
+    if body is None:
+        sys.exit("Could not download the Tranco list; run the command again in a few minutes")
+    z = zipfile.ZipFile(io.BytesIO(body))
     rows = csv.reader(io.TextIOWrapper(z.open(z.namelist()[0]), encoding="utf-8"))
     return [d for _, d in rows][:n]
 
 
 def latest_index() -> str:
-    return json.loads(get(COLLINFO))[0]["cdx-api"]
+    body = get_retry(COLLINFO, tries=5)
+    if body is None:
+        sys.exit("Common Crawl is not answering; run the command again in a few minutes")
+    return json.loads(body)[0]["cdx-api"]
 
 
 def query(api: str, domain: str, limit: int, page: int | None = None) -> str:
