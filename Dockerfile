@@ -9,9 +9,15 @@ COPY src ./src
 RUN pip install --no-cache-dir --no-deps .
 
 COPY api ./api
-# models/phish_model.joblib: run `make train` or download it from the GitHub release first
+# Uses models/phish_model.joblib from `make train` if present, otherwise downloads it from the latest release
 COPY models ./models
+ARG MODEL_URL=https://github.com/LeNgocThienY/phishing-url-detector/releases/latest/download/phish_model.joblib
+RUN test -f models/phish_model.joblib || \
+    python -c "import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], sys.argv[2])" \
+        "$MODEL_URL" models/phish_model.joblib
 
+# PORT is set by hosting platforms such as Render; 8000 locally
+ENV PORT=8000
 EXPOSE 8000
-HEALTHCHECK CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+HEALTHCHECK CMD python -c "import os, urllib.request; urllib.request.urlopen('http://localhost:%s/health' % os.environ['PORT'])"
+CMD ["sh", "-c", "exec uvicorn api.main:app --host 0.0.0.0 --port $PORT"]

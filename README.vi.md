@@ -1,6 +1,6 @@
 # Phishing URL Detector
 
-[Demo trực tuyến](https://lyntxxx-phishing-url-detector.hf.space) · [English](README.md)
+[Demo trực tuyến](https://phishing-url-detector.onrender.com) (máy chủ miễn phí: lần mở đầu có thể mất khoảng 1 phút để khởi động) · [English](README.md)
 
 Phát hiện đường link lừa đảo (phishing) chỉ từ URL, trước khi trang kịp tải. Mô hình huấn luyện trên dữ liệu PhishTank được phục vụ qua FastAPI; extension Chrome kiểm tra mỗi lần chuyển trang và hiện trang cảnh báo kèm lý do.
 
@@ -49,7 +49,7 @@ docker build -t phishing-url-detector .
 docker run -p 8000:8000 phishing-url-detector
 ```
 
-**Extension:** mở `chrome://extensions`, bật Developer mode, chọn *Load unpacked* → thư mục `extension/`. Địa chỉ API đổi được ở trang Options của extension, ví dụ sang bản demo `https://lyntxxx-phishing-url-detector.hf.space`.
+**Extension:** mở `chrome://extensions`, bật Developer mode, chọn *Load unpacked* → thư mục `extension/`. Địa chỉ API đổi được ở trang Options của extension, ví dụ sang bản demo `https://phishing-url-detector.onrender.com`.
 
 ## Giới hạn
 
