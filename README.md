@@ -6,7 +6,7 @@
 
 Detects phishing links from the URL alone, before the page loads. A model trained on PhishTank data is served by a FastAPI service; a Chrome extension checks every navigation and shows a warning page with the reasons.
 
-![Warning page](docs/images/warning_page.png)
+![Chrome extension blocking a phishing link](docs/images/extension_demo.gif)
 
 ## Highlights
 
