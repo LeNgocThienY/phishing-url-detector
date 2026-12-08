@@ -19,7 +19,7 @@ ORIGINAL_12 = FEATURE_COLUMNS[:12]  # the feature set of the first version of th
 class ShortcutRule(BaseEstimator, ClassifierMixin):
     """'Phishing unless the raw URL starts with https://www.' -- a leakage probe, not a model."""
 
-    def fit(self, urls, y):
+    def fit(self, urls, y, sample_weight=None):
         self.classes_ = np.array([0, 1])
         return self
 
@@ -69,8 +69,9 @@ def _xgb():
 class AverageEnsemble(BaseEstimator, ClassifierMixin):
     """Mean of the TF-IDF and XGBoost scores."""
 
-    def fit(self, urls, y):
-        self.members_ = [build("tfidf_char_logreg").fit(urls, y), build("xgb_features").fit(urls, y)]
+    def fit(self, urls, y, sample_weight=None):
+        self.members_ = [fit_model(build(n), urls, y, sample_weight)
+                         for n in ("tfidf_char_logreg", "xgb_features")]
         self.classes_ = np.array([0, 1])
         return self
 
@@ -106,6 +107,15 @@ def build(name: str):
     if name == "ensemble":
         return AverageEnsemble()
     raise ValueError(f"unknown model: {name}")
+
+
+def fit_model(model, urls, y, sample_weight=None):
+    """Fit any model from ``build`` with optional per-row weights."""
+    if sample_weight is None:
+        return model.fit(urls, y)
+    if hasattr(model, "steps"):
+        return model.fit(urls, y, **{f"{model.steps[-1][0]}__sample_weight": sample_weight})
+    return model.fit(urls, y, sample_weight=sample_weight)
 
 
 MODEL_NAMES = [

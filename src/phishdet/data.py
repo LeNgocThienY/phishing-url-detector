@@ -12,7 +12,7 @@ import pandas as pd
 from sklearn.model_selection import GroupShuffleSplit, train_test_split
 
 from . import config
-from .features import SHORTENERS, canonicalize, registered_domain
+from .features import SHORTENERS, canonicalize, hosting_platform, registered_domain
 
 
 def load_raw() -> pd.DataFrame:
@@ -69,6 +69,7 @@ def clean(raw: pd.DataFrame, legit_sample: int = config.LEGIT_SAMPLE, seed: int 
     df = pd.concat([phish, legit], ignore_index=True)
 
     df["domain"] = df.url.map(registered_domain)
+    df["platform"] = df.url.map(hosting_platform)
     df["submission_time"] = pd.to_datetime(df.submission_time, utc=True, errors="coerce")
     report["clean_rows"] = df.label.value_counts().to_dict()
     report["shortcut_rule_accuracy_raw"] = round(shortcut_accuracy(df.url, df.label), 4)
@@ -76,7 +77,32 @@ def clean(raw: pd.DataFrame, legit_sample: int = config.LEGIT_SAMPLE, seed: int 
         shortcut_accuracy("https://www." + df.canon, df.label), 4
     )
     report["unique_domains"] = int(df.domain.nunique())
-    return df[["url", "canon", "domain", "label", "source", "submission_time"]], report
+    plat = df[df.platform.notna()].groupby(["platform", "label"]).size().unstack(fill_value=0)
+    report["platform_rows"] = {k: [int(v.get(0, 0)), int(v.get(1, 0))] for k, v in plat.iterrows()}
+    return df[["url", "canon", "domain", "platform", "label", "source", "submission_time"]], report
+
+
+MAX_PLATFORM_WEIGHT = 20.0
+
+
+def platform_weights(df: pd.DataFrame) -> np.ndarray:
+    """Up-weight legitimate pages on each hosting platform to match its phishing count.
+
+    Phishing feeds are full of web.app / weebly.com / pages.dev pages while legitimate samples on
+    those platforms are scarce, so an unweighted model learns "platform = phishing". Balancing the
+    weight per platform (capped) makes it look at the rest of the URL instead.
+    """
+    w = np.ones(len(df))
+    if "platform" not in df:
+        return w
+    plat = df.platform.to_numpy()
+    label = df.label.to_numpy()
+    for p in pd.unique(plat[pd.notna(plat)]):
+        on = plat == p
+        n1, n0 = int((on & (label == 1)).sum()), int((on & (label == 0)).sum())
+        if n0:
+            w[on & (label == 0)] = min(MAX_PLATFORM_WEIGHT, max(1.0, n1 / n0))
+    return w
 
 
 def split(df: pd.DataFrame, how: str, seed: int = config.SEED, test_size: float = config.TEST_SIZE):
