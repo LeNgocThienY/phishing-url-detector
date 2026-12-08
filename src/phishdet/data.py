@@ -21,9 +21,10 @@ def load_raw() -> pd.DataFrame:
     phish["source"] = "phishtank"
     # prefer the fresh Tranco + Common Crawl list when it has been built
     legit_file = config.LEGIT_CC_FILE if config.LEGIT_CC_FILE.exists() else config.LEGIT_FILE
-    legit = pd.read_csv(legit_file, usecols=["url"])
+    legit = pd.read_csv(legit_file)
     legit["label"] = 0
-    legit["source"] = legit_file.stem
+    legit["source"] = legit["source"] if "source" in legit else legit_file.stem
+    legit = legit[["url", "label", "source"]]
     legit["submission_time"] = pd.NA
     return pd.concat([phish, legit], ignore_index=True)
 
@@ -58,7 +59,11 @@ def clean(raw: pd.DataFrame, legit_sample: int = config.LEGIT_SAMPLE, seed: int 
 
     phish = df[df.label == 1]
     legit = df[df.label == 0]
-    legit = legit.sample(n=min(legit_sample, len(legit)), random_state=seed)
+    # keep every hosting-platform page (the scarce, informative ones); sample the rest
+    platform = legit[legit.source == "platform"]
+    rest = legit[legit.source != "platform"]
+    rest = rest.sample(n=max(0, min(legit_sample - len(platform), len(rest))), random_state=seed)
+    legit = pd.concat([platform, rest])
     df = pd.concat([phish, legit], ignore_index=True)
 
     df["domain"] = df.url.map(registered_domain)
