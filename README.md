@@ -41,11 +41,11 @@ Phishing pages often go offline within hours, before blocklists catch them. This
 
 | Challenge | Solution |
 |---|---|
-| **Mixed URL formats:** sources write the same host in different ways. | Normalize every URL (remove the scheme and `www.`) before extracting features. |
-| **Memorized domains:** a random split puts the same domain in train and test. | Evaluate on three splits (random, by domain, by time) and report the time split. |
-| **False alarms:** a warning that fires on safe sites gets ignored. | Set every threshold at a 1% false-positive rate and compare models by recall. |
-| **Shared hosting:** attackers and normal sites both use `web.app` or `pages.dev`. | Add 5.3k safe URLs from 28 hosting platforms and weight samples per platform. |
-| **Train/serve skew:** features can differ between training and the API. | Share one `features.py` and check its version when the model loads. |
+| Sources write the same host in different ways. | Normalize every URL (remove the scheme and `www.`) before extracting features. |
+| A random split can put the same domain in train and test, so the model memorizes domains. | Evaluate on three splits (random, by domain, by time) and report the time split. |
+| Users ignore a warning that often fires on safe sites. | Set every threshold at a 1% false-positive rate and compare models by recall. |
+| Attackers and normal sites both use free hosting such as `web.app` or `pages.dev`. | Add 5.3k safe URLs from 28 hosting platforms and weight samples per platform. |
+| Features can differ between training and the API. | Share one `features.py` and check its version when the model loads. |
 
 ## Architecture
 

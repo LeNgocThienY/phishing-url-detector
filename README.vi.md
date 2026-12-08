@@ -41,11 +41,11 @@ Trang lừa đảo thường chỉ tồn tại vài giờ, nên blocklist hay c�
 
 | Thách thức | Giải pháp |
 |---|---|
-| **Định dạng URL khác nhau:** mỗi nguồn ghi cùng một host theo cách khác nhau. | Chuẩn hóa mọi URL (bỏ scheme và `www.`) trước khi tính đặc trưng. |
-| **Mô hình nhớ tên miền:** chia ngẫu nhiên để cùng một tên miền nằm ở cả train và test. | Đánh giá trên ba cách chia (ngẫu nhiên, theo tên miền, theo thời gian) và báo cáo cách chia theo thời gian. |
-| **Báo nhầm:** cảnh báo hay bật sai trên trang an toàn sẽ bị người dùng bỏ qua. | Đặt ngưỡng ở mức báo nhầm 1% và so sánh mô hình bằng recall. |
-| **Hosting dùng chung:** kẻ tấn công và trang bình thường đều dùng `web.app`, `pages.dev`. | Thêm 5,3k URL an toàn từ 28 nền tảng hosting và đặt trọng số mẫu theo nền tảng. |
-| **Lệch giữa train và serve:** đặc trưng có thể khác nhau giữa lúc huấn luyện và API. | Dùng chung một file `features.py` và kiểm tra phiên bản khi tải mô hình. |
+| Mỗi nguồn ghi cùng một host theo cách khác nhau. | Chuẩn hóa mọi URL (bỏ scheme và `www.`) trước khi tính đặc trưng. |
+| Chia ngẫu nhiên có thể để cùng một tên miền nằm ở cả train và test, khiến mô hình học thuộc tên miền. | Đánh giá trên ba cách chia (ngẫu nhiên, theo tên miền, theo thời gian) và báo cáo cách chia theo thời gian. |
+| Người dùng sẽ bỏ qua cảnh báo nếu nó hay bật sai trên trang an toàn. | Đặt ngưỡng ở mức báo nhầm 1% và so sánh mô hình bằng recall. |
+| Kẻ tấn công và trang bình thường đều dùng hosting miễn phí như `web.app`, `pages.dev`. | Thêm 5,3k URL an toàn từ 28 nền tảng hosting và đặt trọng số mẫu theo nền tảng. |
+| Đặc trưng có thể khác nhau giữa lúc huấn luyện và lúc chạy API. | Dùng chung một file `features.py` và kiểm tra phiên bản khi tải mô hình. |
 
 ## Kiến trúc
 
