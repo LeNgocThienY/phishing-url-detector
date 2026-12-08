@@ -11,6 +11,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from phishdet.features import SHARED_HOSTING, canonicalize, host_matches, registered_domain
@@ -19,6 +20,7 @@ from phishdet.predict import Predictor
 DEFAULT_MODEL = Path(__file__).resolve().parents[1] / "models" / "phish_model.joblib"
 MODEL_PATH = Path(os.getenv("MODEL_PATH", DEFAULT_MODEL))
 ALLOWLIST_PATH = Path(__file__).with_name("allowlist.txt")
+DEMO_PAGE = Path(__file__).with_name("static") / "index.html"
 
 app = FastAPI(title="Phishing URL Detector", version="2.0")
 app.add_middleware(
@@ -68,6 +70,11 @@ def _score(url: str) -> PredictResponse:
     p = predictor().predict([url])[0]
     return PredictResponse(url=url, label=p.label, probability=p.probability, threshold=p.threshold,
                            reasons=p.reasons, source="rule" if p.label == "unknown" else "model")
+
+
+@app.get("/", include_in_schema=False)
+def home() -> FileResponse:
+    return FileResponse(DEMO_PAGE)
 
 
 @app.get("/health")
