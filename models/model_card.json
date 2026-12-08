@@ -3,7 +3,7 @@
   "threshold": 0.5035965137811205,
   "target_fpr": 0.01,
   "feature_version": "2",
-  "trained_at": "2026-12-08T00:49:05+00:00",
+  "trained_at": "2026-12-08T03:03:01+00:00",
   "train_rows": {
     "0": 60000,
     "1": 39603
