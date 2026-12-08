@@ -4,7 +4,7 @@
 
 Phát hiện đường link lừa đảo (phishing) chỉ từ URL, trước khi trang kịp tải. Mô hình huấn luyện trên dữ liệu PhishTank được phục vụ qua FastAPI; extension Chrome kiểm tra mỗi lần chuyển trang và hiện trang cảnh báo kèm lý do.
 
-![Trang cảnh báo](docs/images/warning_page.png)
+![Extension Chrome chặn một link lừa đảo](docs/images/extension_demo.gif)
 
 ## Điểm chính
 
