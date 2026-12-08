@@ -77,6 +77,11 @@ def home() -> FileResponse:
     return FileResponse(DEMO_PAGE)
 
 
+@app.get("/favicon.svg", include_in_schema=False)
+def favicon() -> FileResponse:
+    return FileResponse(DEMO_PAGE.with_name("favicon.svg"), media_type="image/svg+xml")
+
+
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok", "model": predictor().card}
