@@ -38,15 +38,15 @@ Mô hình scikit-learn + XGBoost chạy sau FastAPI và một extension Chrome, 
 
 ## Bài toán
 
-Phần lớn trang lừa đảo chỉ tồn tại vài giờ đến vài ngày, nên danh sách chặn thường đến muộn. Một mô hình chỉ đọc URL có thể cảnh báo trước khi trang tải, mà không cần gửi nội dung trang đi đâu. Phần khó không nằm ở việc huấn luyện, mà ở chỗ làm cho con số có ý nghĩa: các bộ dữ liệu URL phishing công khai chứa nhiều "lối tắt" giúp mô hình đạt trên 90% mà không học được gì hữu ích.
+Phần lớn trang lừa đảo chỉ tồn tại vài giờ đến vài ngày, nên danh sách chặn thường đến muộn. Một mô hình chỉ đọc URL có thể cảnh báo trước khi trang tải, mà không cần gửi nội dung trang đi đâu. Dự án làm trọn cả quy trình: thu thập dữ liệu, đặc trưng, so sánh mô hình trong điều kiện kiểm tra sát thực tế, API, extension trình duyệt và demo web.
 
 | Thách thức | Cách dự án xử lý |
 |---|---|
-| **Dữ liệu lộ nhãn.** Mọi URL hợp lệ trong danh sách công khai bị viết lại thành `https://www.<host>`, và link rút gọn chỉ có ở phía phishing. Một luật một dòng ("là phishing nếu không bắt đầu bằng `https://www.`") đạt 93% | Mọi URL được chuẩn hoá (bỏ scheme và `www.`), bỏ link rút gọn và bản trùng. Khi đó luật trên chỉ còn 60%, đúng bằng tỉ lệ lớp đa số, tức không còn lối tắt. Xem [`notebooks/01_data_audit.ipynb`](notebooks/01_data_audit.ipynb) |
+| **Mỗi nguồn định dạng URL một kiểu.** Danh sách URL hợp lệ lưu mọi URL dạng `https://www.<host>`, PhishTank giữ URL như khi được báo cáo, còn link rút gọn che mất địa chỉ thật | Mọi URL được chuẩn hoá (bỏ scheme và `www.`) trước khi tính đặc trưng; bỏ link rút gọn và bản trùng, API trả `unknown` cho link rút gọn. Xem [`notebooks/01_data_exploration.ipynb`](notebooks/01_data_exploration.ipynb) |
 | **Chia ngẫu nhiên thưởng cho việc nhớ tên miền.** `docs.google.com` hay `bit.ly` có thể nằm ở cả train lẫn test | Ba cách chia: ngẫu nhiên, theo tên miền đăng ký (dùng public suffix list, gồm cả hậu tố riêng) và theo thời gian (30% PhishTank mới nhất làm test, không tên miền nào ở cả hai phía). Cách chia theo thời gian là con số chính |
 | **Cảnh báo trên trình duyệt phải hiếm khi báo nhầm** | Ngưỡng được chọn trên tập validation sao cho 1% URL hợp lệ bị báo, và các mô hình được so sánh bằng recall tại điểm đó, không phải accuracy |
-| **Hosting miễn phí bị coi là lừa đảo.** `web.app`, `vercel.app`, `streamlit.app` gần như chỉ có trong danh sách phishing nên mọi trang trên đó đều bị chặn | Thu thập 5.321 URL hợp lệ mới từ Common Crawl, 4.397 trong số đó trên 28 nền tảng hosting, và gán trọng số theo nền tảng khi huấn luyện |
-| **Huấn luyện và triển khai dễ lệch nhau** | Một file `features.py` dùng chung cho huấn luyện, API và demo, phiên bản đặc trưng lưu trong mô hình; có test hồi quy cho đặc trưng link rút gọn |
+| **Hosting miễn phí được cả kẻ gian lẫn trang bình thường dùng.** Khoảng một phần tư URL phishing nằm trên `web.app`, `weebly.com`, `pages.dev` và các nền tảng tương tự | Thu thập 5.321 URL hợp lệ từ Common Crawl, 4.397 trong số đó trên 28 nền tảng hosting, và gán trọng số theo nền tảng để tên nền tảng không tự quyết định nhãn |
+| **Huấn luyện và triển khai dễ lệch nhau** | Một file `features.py` dùng chung cho huấn luyện, API và demo, phiên bản đặc trưng lưu trong mô hình và được kiểm tra khi nạp |
 | **Mô hình phải nạp được trên mọi máy** | Phần XGBoost được lưu dạng JSON (không phụ thuộc hệ điều hành hay phiên bản); Docker image dùng bản XGBoost chỉ cho CPU |
 
 ## Kiến trúc
@@ -87,7 +87,7 @@ Tập test của **cách chia theo thời gian**: mô hình học trên các URL
 <details>
 <summary><b>Cách đo</b></summary>
 
-- Dữ liệu sau khi làm sạch: 39.603 URL phishing (PhishTank, bản 14/10/2025) và 60.000 URL hợp lệ (54.679 từ một danh sách công khai cũ, 5.321 từ Common Crawl), 42.284 tên miền đăng ký.
+- Dữ liệu sau khi làm sạch: 39.603 URL phishing (PhishTank, bản 14/10/2025) và 60.000 URL hợp lệ (54.679 từ một danh sách URL hợp lệ công khai, 5.321 từ Common Crawl), 42.284 tên miền đăng ký.
 - Chia theo tên miền: `GroupShuffleSplit` trên tên miền đăng ký. Chia theo thời gian: phishing xếp theo thời điểm gửi, 30% mới nhất vào test; URL hợp lệ chia theo tên miền; dòng train có tên miền nằm trong test bị loại.
 - Ngưỡng: mỗi mô hình học trên 80% dữ liệu train, ngưỡng được chọn trên 20% còn lại (tên miền chưa gặp khi học) tại FPR 1%. Vì vậy FPR trên tập test gần 1% chứ không đúng bằng 1%.
 - Toàn bộ cách chia và mô hình: [`reports/results.md`](reports/results.md). Số liệu dữ liệu: [`reports/data_report.json`](reports/data_report.json).
@@ -113,7 +113,7 @@ Sau đó mở `chrome://extensions`, bật Developer mode, chọn *Load unpacked
 |---|---|---|
 | 1. Thu thập URL hợp lệ (không bắt buộc) | `make legit` | `data/raw/legit_urls_cc.csv` từ Tranco và Common Crawl (chậm, nên chạy trên Colab) |
 | 2. Tạo bộ dữ liệu | `make data` | `data/processed/urls.parquet` đã làm sạch và `reports/data_report.json` |
-| 3. So sánh mô hình | `make evaluate` | 6 mô hình x 3 cách chia trong `reports/results.md` và `results.json` |
+| 3. So sánh mô hình | `make evaluate` | 5 mô hình x 3 cách chia trong `reports/results.md` và `results.json` |
 | 4. Huấn luyện mô hình phục vụ | `make train` | `models/phish_model.joblib` và `models/model_card.json` |
 | 5. API | `make serve` | FastAPI tại http://127.0.0.1:8000, tài liệu ở `/docs` |
 | 6. API bằng Docker | `make docker` · `docker run -p 8000:8000 phishing-url-detector` | Cùng API; tự tải mô hình từ Release nếu `models/` chưa có |
@@ -142,8 +142,8 @@ Bước 2 đến 4 cần các file CSV gốc trong `data/raw/`; nguồn dữ li�
 phishing-url-detector/
 ├── src/phishdet/
 │   ├── features.py        # chuẩn hoá URL, 26 đặc trưng, dùng chung cho huấn luyện và phục vụ
-│   ├── data.py            # nạp, làm sạch, kiểm tra, gắn nền tảng; chia ngẫu nhiên / tên miền / thời gian
-│   ├── models.py          # luật kiểm tra rò rỉ, logistic regression, XGBoost, TF-IDF, ensemble
+│   ├── data.py            # nạp, làm sạch, gắn nền tảng; chia ngẫu nhiên / tên miền / thời gian
+│   ├── models.py          # logistic regression, XGBoost, TF-IDF, ensemble
 │   ├── evaluate.py        # ngưỡng tại FPR 1%, recall, PR-AUC cho mọi mô hình và cách chia
 │   ├── train.py           # huấn luyện mô hình phục vụ, ghi bundle và model card
 │   ├── predict.py         # nạp bundle, chấm URL, giải thích bằng đóng góp SHAP
@@ -157,7 +157,7 @@ phishing-url-detector/
 ├── scripts/
 │   └── fetch_legit_urls.py  # URL hợp lệ từ Tranco + Common Crawl
 ├── notebooks/
-│   └── 01_data_audit.ipynb  # lối tắt trong dữ liệu gốc, nền tảng hosting, so sánh cách chia
+│   └── 01_data_exploration.ipynb  # nguồn dữ liệu, định dạng URL, nền tảng hosting, so sánh cách chia
 ├── reports/               # results.md / .json, data_report.json
 ├── tests/                 # 25 test pytest: đặc trưng, cách chia, mô hình, API
 ├── data/raw/              # mô tả nguồn dữ liệu (không commit file CSV)
@@ -171,7 +171,7 @@ phishing-url-detector/
 **Dùng cho:** cảnh báo ban đầu với link mở trên trình duyệt hoặc dán vào khung chat, nơi người dùng có thể bỏ qua cảnh báo nhầm. **Không dùng** làm lớp bảo vệ duy nhất, hay để tự động chặn trang mà không có cách đi tiếp.
 
 - Chỉ dựa vào URL thì không phân biệt được form lừa đảo với form thật trên dịch vụ dùng chung như `docs.google.com`, `sites.google.com`; cần thêm nội dung trang hoặc dữ liệu uy tín.
-- Phần lớn URL hợp lệ vẫn đến từ danh sách cũ, mẫu Common Crawl còn nhỏ (khoảng 5 nghìn URL). Nền tảng ít mẫu hợp lệ như `github.io` vẫn có thể bị báo nhầm; nút "Always trust this site" xử lý trường hợp trang cá nhân.
+- Phần lớn URL hợp lệ đến từ một danh sách công khai, mẫu Common Crawl còn nhỏ (khoảng 5 nghìn URL). Nền tảng ít mẫu hợp lệ như `github.io` vẫn có thể bị báo nhầm; nút "Always trust this site" xử lý trường hợp trang cá nhân.
 - Link rút gọn không được mở ra; API trả `unknown`.
 - Phishing thay đổi nhanh. Cách chia theo thời gian cho thấy hiệu năng giảm từ tấn công cũ sang mới, nên cần huấn luyện lại với dữ liệu PhishTank mới.
 - Mọi URL đã mở đều được gửi tới API, nên extension được thiết kế để dùng với API chạy trên máy hoặc tự host.

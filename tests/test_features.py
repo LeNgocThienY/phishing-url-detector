@@ -37,7 +37,7 @@ def test_ip_port_at_redirect():
 
 
 def test_shortener_regression():
-    # the first version escaped dots twice (r"bit\\.ly"), so this was always 0 at serve time
+    # dots in shortener hosts must match literally, and only whole host names
     assert extract_features("https://bit.ly/3xyz")["is_shortener"] == 1
     assert extract_features("https://bitly-news.com/x")["is_shortener"] == 0
 

@@ -38,15 +38,15 @@ A scikit-learn + XGBoost model served by FastAPI to a Chrome extension, evaluate
 
 ## Problem
 
-Most phishing pages are online for only hours or days, so blocklists are often too late. A model that reads only the URL can warn before the page loads, without sending page content anywhere. The hard part is not training a classifier but making its numbers mean something: public phishing URL datasets are full of shortcuts that let a model score above 90% without learning anything useful.
+Most phishing pages are online for only hours or days, so blocklists are often too late. A model that reads only the URL can warn before the page loads, without sending page content anywhere. The project covers the whole path: data collection, features, model comparison under realistic test conditions, an API, a browser extension and a web demo.
 
 | Challenge | How the project handles it |
 |---|---|
-| **The data leaks the label.** Every legitimate URL in the public list was rewritten as `https://www.<host>`, and link shorteners appear only on the phishing side. A one-line rule ("phishing unless it starts with `https://www.`") scores 93% | Every URL is canonicalised (scheme and `www.` removed), shorteners and duplicates are dropped. The same rule then scores 60%, the share of the majority class, so no shortcut is left. See [`notebooks/01_data_audit.ipynb`](notebooks/01_data_audit.ipynb) |
+| **Sources format URLs differently.** The benign list stores every URL as `https://www.<host>`, PhishTank keeps URLs as reported, and short links hide their destination | Every URL is normalised (scheme and `www.` removed) before features are computed; short links and duplicates are removed and the API answers `unknown` for short links. See [`notebooks/01_data_exploration.ipynb`](notebooks/01_data_exploration.ipynb) |
 | **Random splits reward memorising hosts.** `docs.google.com` or `bit.ly` can be in train and test at once | Three splits: random, by registered domain (public suffix list, private suffixes included) and by time (newest 30% of PhishTank as test, no domain shared with train). The time split is the headline number |
 | **A browser warning must rarely fire on real sites** | The threshold is chosen on a validation slice so that 1% of legitimate URLs are flagged, and models are compared on recall at that point, not on accuracy |
-| **Free hosting looked like phishing.** `web.app`, `vercel.app`, `streamlit.app` appeared almost only in the phishing list, so every site there was flagged | 5,321 fresh legitimate URLs collected from Common Crawl, 4,397 of them on 28 hosting platforms, and per-platform sample weights in training |
-| **Training and serving can drift apart** | One `features.py` used by training, the API and the demo, with a feature version stored in the model; a regression test covers the shortener feature |
+| **Free hosting is used by attackers and normal sites alike.** About a quarter of phishing URLs sit on `web.app`, `weebly.com`, `pages.dev` and similar platforms | 5,321 legitimate URLs collected from Common Crawl, 4,397 of them on 28 hosting platforms, and per-platform sample weights so the platform name alone does not decide the label |
+| **Training and serving can drift apart** | One `features.py` used by training, the API and the demo, with a feature version stored in the model and checked at load time |
 | **The model has to load anywhere** | The XGBoost booster is pickled as JSON (portable across OS and versions); the Docker image uses the CPU-only XGBoost build |
 
 ## Architecture
@@ -87,10 +87,10 @@ Test set of the **time split**: models are trained on older PhishTank submission
 <details>
 <summary><b>How the numbers are measured</b></summary>
 
-- Data after cleaning: 39,603 phishing URLs (PhishTank verified feed, 2025-10-14 snapshot) and 60,000 legitimate URLs (54,679 from an older public list, 5,321 from Common Crawl), 42,284 registered domains.
+- Data after cleaning: 39,603 phishing URLs (PhishTank verified feed, 2025-10-14 snapshot) and 60,000 legitimate URLs (54,679 from a public benign URL list, 5,321 from Common Crawl), 42,284 registered domains.
 - Domain split: `GroupShuffleSplit` on the registered domain. Time split: phishing sorted by submission time, newest 30% in test; legitimate URLs split by domain; training rows whose domain is in the test set are removed.
 - Threshold: each model is fitted on 80% of the training data and its threshold is set on the other 20% (domains not seen in fitting) at 1% FPR. FPR on the test set is therefore close to, not exactly, 1%.
-- All splits and models: [`reports/results.md`](reports/results.md). Data counts and audit: [`reports/data_report.json`](reports/data_report.json).
+- All splits and models: [`reports/results.md`](reports/results.md). Data counts: [`reports/data_report.json`](reports/data_report.json).
 
 </details>
 
@@ -120,7 +120,7 @@ Then open `chrome://extensions`, turn on Developer mode, click *Load unpacked* a
 |---|---|---|
 | 1. Collect legitimate URLs (optional) | `make legit` | `data/raw/legit_urls_cc.csv` from Tranco and Common Crawl (slow; runs well on Colab) |
 | 2. Build the dataset | `make data` | Cleaned `data/processed/urls.parquet` and `reports/data_report.json` |
-| 3. Compare models | `make evaluate` | 6 models x 3 splits in `reports/results.md` and `results.json` |
+| 3. Compare models | `make evaluate` | 5 models x 3 splits in `reports/results.md` and `results.json` |
 | 4. Train the served model | `make train` | `models/phish_model.joblib` and `models/model_card.json` |
 | 5. API | `make serve` | FastAPI on http://127.0.0.1:8000, docs at `/docs` |
 | 6. API in Docker | `make docker` · `docker run -p 8000:8000 phishing-url-detector` | Same API; downloads the released model if `models/` has none |
@@ -149,8 +149,8 @@ Steps 2 to 4 need the raw CSV files in `data/raw/`; sources are listed in [`data
 phishing-url-detector/
 ├── src/phishdet/
 │   ├── features.py        # canonicalise URLs, 26 lexical features, shared by training and serving
-│   ├── data.py            # load, clean, audit, add platform tags; random / domain / time splits
-│   ├── models.py          # leakage probe, logistic regression, XGBoost, TF-IDF, ensemble
+│   ├── data.py            # load, clean, add platform tags; random / domain / time splits
+│   ├── models.py          # logistic regression, XGBoost, TF-IDF, ensemble
 │   ├── evaluate.py        # threshold at 1% FPR, recall, PR-AUC for every model and split
 │   ├── train.py           # fit the served model, write the bundle and model card
 │   ├── predict.py         # load the bundle, score URLs, explain with SHAP contributions
@@ -164,7 +164,7 @@ phishing-url-detector/
 ├── scripts/
 │   └── fetch_legit_urls.py  # legitimate URLs from Tranco + Common Crawl
 ├── notebooks/
-│   └── 01_data_audit.ipynb  # shortcuts in the raw data, hosting platforms, split comparison
+│   └── 01_data_exploration.ipynb  # sources, URL formats, hosting platforms, split comparison
 ├── reports/               # results.md / .json, data_report.json
 ├── tests/                 # 25 pytest tests: features, splits, models, API
 ├── data/raw/              # source description (CSV files are not committed)
@@ -178,7 +178,7 @@ phishing-url-detector/
 **Intended use:** a first warning for links opened in a browser or pasted into a chat, where a false alarm can be overridden. **Not intended** as the only defence, or to block pages automatically without a way to continue.
 
 - The URL alone cannot separate a phishing form from a real one on shared services such as `docs.google.com` or `sites.google.com`; page content or reputation data would be needed.
-- Most legitimate URLs still come from an older list, and the Common Crawl sample is small (about 5k URLs). Platforms with few legitimate samples, such as `github.io`, can still be over-flagged; "Always trust this site" covers personal sites.
+- Most legitimate URLs come from one public list, and the Common Crawl sample is small (about 5k URLs). Platforms with few legitimate samples, such as `github.io`, can still be over-flagged; "Always trust this site" covers personal sites.
 - Short links are not expanded; the API returns `unknown`.
 - Phishing changes quickly. The time split shows a drop from older to newer attacks, so the model needs retraining on fresh PhishTank data.
 - Every visited URL is sent to the API. The extension is meant to talk to a local or self-hosted API.
