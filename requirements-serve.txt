@@ -1,7 +1,6 @@
-# Runtime dependencies for the API image. xgboost-cpu is the CPU-only build of xgboost
+# Runtime dependencies for the API image (no pandas: it adds ~60 MB to the process). xgboost-cpu is the CPU-only build of xgboost
 # (same import name, without the ~1.5 GB CUDA libraries).
 numpy>=1.26
-pandas>=2.1
 scikit-learn>=1.4
 xgboost-cpu>=2.1
 tld>=0.13

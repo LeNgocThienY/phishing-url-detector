@@ -14,7 +14,7 @@ import numpy as np
 import xgboost as xgb
 
 from . import config
-from .features import FEATURE_COLUMNS, FEATURE_VERSION, SHORTENERS, canonicalize, features_frame
+from .features import FEATURE_COLUMNS, FEATURE_VERSION, SHORTENERS, canonicalize, features_matrix
 
 REASON_TEXT = {
     "having_ip": "host is a raw IP address",
@@ -103,7 +103,7 @@ class Predictor:
         if todo:
             batch = [urls[i] for i in todo]
             scores = self.model.predict_proba(batch)[:, 1]
-            reasons = self._reasons(features_frame(batch).to_numpy(dtype=float))
+            reasons = self._reasons(features_matrix(batch))
             for i, s, r in zip(todo, scores, reasons, strict=True):
                 phish = s >= self.threshold
                 results[i] = Prediction(urls[i], "phishing" if phish else "legitimate",

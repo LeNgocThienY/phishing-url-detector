@@ -72,7 +72,7 @@ def _score(url: str) -> PredictResponse:
                            reasons=p.reasons, source="rule" if p.label == "unknown" else "model")
 
 
-@app.get("/", include_in_schema=False)
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def home() -> FileResponse:
     return FileResponse(DEMO_PAGE)
 
