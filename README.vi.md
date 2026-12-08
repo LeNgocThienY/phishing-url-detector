@@ -125,7 +125,7 @@ curl -X POST localhost:8000/predict -H "Content-Type: application/json" \
 | 6. API trong Docker | `make docker` · `docker run -p 8000:8000 phishing-url-detector` | Cùng API trong container |
 | 7. Extension Chrome | **Load unpacked** → `extension/` | Trang cảnh báo cho link lừa đảo |
 | 8. Demo web | `streamlit run demo/streamlit_app.py` | Demo trực tuyến, chạy trên máy |
-| 9. Test và lint | `make test` · `make lint` | 25 test, ruff |
+| 9. Test và lint | `make test` · `make lint` | 26 test, ruff |
 
 Bước 2 đến 4 cần các file CSV gốc, mô tả trong [`data/raw/README.md`](data/raw/README.md).
 
@@ -169,6 +169,7 @@ phishing-url-detector/
 
 - **Dịch vụ dùng chung:** chỉ nhìn URL thì không phân biệt được form giả với form thật trên `docs.google.com`.
 - **Ít mẫu hosting:** nền tảng có ít ví dụ an toàn, như `github.io`, vẫn có thể bị báo nhầm.
+- **Trang đăng nhập:** dữ liệu an toàn có ít trang đăng nhập thật, nên trang đăng nhập của site ngoài allowlist vẫn có thể bị báo nhầm.
 - **Link rút gọn:** không được mở rộng; API trả về `unknown`.
 - **Dữ liệu thay đổi:** phishing đổi nhanh, nên cần huấn luyện lại định kỳ với dữ liệu PhishTank mới.
 - **Quyền riêng tư:** extension gửi mỗi URL đã truy cập tới API, nên hãy chạy API trên máy hoặc tự host.
