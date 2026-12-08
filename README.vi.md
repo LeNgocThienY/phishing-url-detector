@@ -1,6 +1,6 @@
 # Phishing URL Detector
 
-[Demo trực tuyến](https://phishing-url-detector.onrender.com) · [English](README.md)
+[Demo trực tuyến](https://phishing-url-detector.onrender.com) (máy chủ miễn phí: lần mở đầu có thể mất khoảng 1 phút để khởi động) · [English](README.md)
 
 Phát hiện đường link lừa đảo (phishing) chỉ từ URL, trước khi trang kịp tải. Mô hình huấn luyện trên dữ liệu PhishTank được phục vụ qua FastAPI; extension Chrome kiểm tra mỗi lần chuyển trang và hiện trang cảnh báo kèm lý do.
 

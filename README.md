@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/LeNgocThienY/phishing-url-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/LeNgocThienY/phishing-url-detector/actions/workflows/ci.yml)
 
-[Live demo](https://phishing-url-detector.onrender.com) · [Tiếng Việt](README.vi.md)
+[Live demo](https://phishing-url-detector.onrender.com) (free hosting: the first visit may take about a minute to wake up) · [Tiếng Việt](README.vi.md)
 
 Detects phishing links from the URL alone, before the page loads. A model trained on PhishTank data is served by a FastAPI service; a Chrome extension checks every navigation and shows a warning page with the reasons.
 
